@@ -1,16 +1,19 @@
-# Next.js template
+# Video Effects Editor
+A GPU accelerated video effects compositor
 
-This is a Next.js template with shadcn/ui.
+## Roadmap
+**v0.0.1**
+- [ ] mediabunny sample (frame)
+- [ ] hardware clock
+- [ ] Quad with video texture
 
 ## Adding components
 
-To add components to your app, run the following command:
+To add components, run the following command:
 
 ```bash
-npx shadcn@latest add button
+bunx shadcn@latest add button
 ```
-
-This will place the ui components in the `components` directory.
 
 ## Using components
 
