@@ -4,7 +4,7 @@ A GPU accelerated video effects compositor
 ## Roadmap
 **v0.0.1**
 - [ ] mediabunny sample (frame)
-- [ ] hardware clock
+- [x] hardware clock
 - [ ] Quad with video texture
 
 ## Adding components

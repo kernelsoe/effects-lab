@@ -21,7 +21,11 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./*"]
-    }
+    },
+    "types": [
+      "@webgpu/types",
+      "@types/bun"
+    ]
   },
   "include": [
     "next-env.d.ts",
