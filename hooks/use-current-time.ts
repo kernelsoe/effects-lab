@@ -19,10 +19,7 @@ export function useCurrentTime() {
   }, [])
 
   useEffect(() => {
-    if (!isPlaying) {
-      setEngineTime(clock.time)
-      return
-    }
+    if (!isPlaying) return
 
     let frameId: number | null = null
     const tick = () => {

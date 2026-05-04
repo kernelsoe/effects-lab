@@ -26,6 +26,7 @@ export function createClock() {
       m.addEventListener("loadedmetadata", onMeta)
 
       // Catch up subscribers if metadata is already loaded
+      // Important: Subscribe before attach to receive catch-up emits
       if (m.readyState >= 1) emit("meta")
 
       return () => {

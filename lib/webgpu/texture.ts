@@ -4,12 +4,28 @@ export type TextureFromBitmapOptions = {
 }
 
 export function textureFromImageBitmap(
-  _device: GPUDevice,
-  _bitmap: ImageBitmap,
-  _label: string,
-  _opts: TextureFromBitmapOptions = {},
+  device: GPUDevice,
+  bitmap: ImageBitmap,
+  label: string,
+  opts: TextureFromBitmapOptions = {},
 ): GPUTexture {
-  throw new Error("not implemented: textureFromImageBitmap")
+  const format = opts.format ?? "rgba8unorm"
+  const texture = device.createTexture({
+    label,
+    size: [bitmap.width, bitmap.height],
+    format,
+    usage:
+      (opts.usage ?? GPUTextureUsage.TEXTURE_BINDING) |
+      GPUTextureUsage.COPY_DST,
+  })
+
+  device.queue.copyExternalImageToTexture(
+    { source: bitmap },
+    { texture },
+    { width: bitmap.width, height: bitmap.height },
+  )
+
+  return texture
 }
 
 /**
@@ -17,12 +33,20 @@ export function textureFromImageBitmap(
  * current queue submission completes. Do not cache across frames.
  */
 export function importVideoFrame(
-  _device: GPUDevice,
-  _source: HTMLVideoElement | VideoFrame,
+  device: GPUDevice,
+  source: HTMLVideoElement | VideoFrame,
 ): GPUExternalTexture {
-  throw new Error("not implemented: importVideoFrame")
+  return device.importExternalTexture({
+    source,
+  })
 }
 
-export function createLinearSampler(_device: GPUDevice, _label?: string): GPUSampler {
-  throw new Error("not implemented: createLinearSampler")
+export function createLinearSampler(device: GPUDevice, label?: string): GPUSampler {
+  return device.createSampler({
+    label,
+    addressModeU: "clamp-to-edge",
+    addressModeV: "clamp-to-edge",
+    magFilter: "linear",
+    minFilter: "linear",
+  })
 }
