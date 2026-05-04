@@ -20,20 +20,12 @@ export function Editor() {
     const el = audioRef.current
     if (!el) return
 
-    clock.attach(el)
+    const offMeta = clock.subscribe("meta", () => setDuration(clock.duration))
+    const offEnded = clock.subscribe("ended", pause)
+    const detach = clock.attach(el)
 
-    const onMeta = () => setDuration(el.duration || 0)
-    el.addEventListener("loadedmetadata", onMeta)
-
-    const onEnded = () => pause()
-    el.addEventListener("ended", onEnded)
-    if (el.readyState >= 1) onMeta()
-
-    return () => {
-      el.removeEventListener("loadedmetadata", onMeta)
-      el.removeEventListener("ended", onEnded)
-    }
-  }, [setDuration])
+    return () => { offMeta(); offEnded(); detach() }
+  }, [setDuration, pause])
 
   return (
     <div className="relative h-svh w-full overflow-hidden bg-background">

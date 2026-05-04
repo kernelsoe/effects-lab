@@ -14,14 +14,16 @@ export function useCurrentTime() {
   const [engineTime, setEngineTime] = useState(0)
 
   useEffect(() => {
-    const unSubscribe = clock.subscribe(() => setEngineTime(clock.time))
-    return () => { unSubscribe() }
+    const unSubscribeTime = clock.subscribe("time", () => setEngineTime(clock.time))
+    return () => { unSubscribeTime() }
   }, [])
 
   useEffect(() => {
-    if (!isPlaying) return
+    if (!isPlaying) {
+      setEngineTime(clock.time)
+      return
+    }
 
-    // TODO: replace rAF with videoEl.requestVideoFrameCallback()
     let frameId: number | null = null
     const tick = () => {
       setEngineTime(clock.time)
