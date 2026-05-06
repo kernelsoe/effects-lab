@@ -43,7 +43,7 @@ export function Editor() {
         className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
       />
       <Canvas />
-      <TransportBar />
+      <TransportBar canPlay={src !== undefined} />
     </div>
   )
 }

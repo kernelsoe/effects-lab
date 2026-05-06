@@ -9,7 +9,11 @@ import { useTransport } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { useCallback, useRef } from "react"
 
-export function TransportBar() {
+export function TransportBar({
+  canPlay
+}: {
+  canPlay: boolean
+}) {
   return (
     <div
       className={cn(
@@ -18,14 +22,29 @@ export function TransportBar() {
         "rounded-lg border bg-card/80 px-3 py-2 shadow-lg backdrop-blur"
       )}
     >
-      <PlayPauseButton />
+      <PlayPauseButton canPlay={canPlay} />
       <TimeDisplay />
       <ProgressBar />
+      <PlayerStatus />
     </div>
   )
 }
 
-function PlayPauseButton() {
+function PlayerStatus() {
+  const playbackError = useTransport((s) => s.playbackError)
+
+  return playbackError ? (
+    <div aria-live="polite" className="text-xs text-destructive">
+      {playbackError.message}
+    </div>
+  ) : null
+}
+
+function PlayPauseButton({
+  canPlay
+}: {
+  canPlay: boolean
+}) {
   const isPlaying = useTransport((s) => s.isPlaying)
   const toggle = useTransport((s) => s.toggle)
 
@@ -35,6 +54,7 @@ function PlayPauseButton() {
       variant="ghost"
       onClick={toggle}
       aria-label={isPlaying ? "Pause" : "Play"}
+      disabled={!canPlay}
     >
       <HugeiconsIcon icon={isPlaying ? PauseIcon : PlayIcon} />
     </Button>
@@ -110,7 +130,7 @@ function ProgressBar() {
       aria-valuemin={0}
       aria-valuemax={duration || 0}
       aria-valuenow={time}
-      className="relative h-1.5 flex-1 cursor-pointer rounded-full bg-muted"
+      className="relative h-3 flex-1 cursor-pointer rounded-full bg-muted"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
