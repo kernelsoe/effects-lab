@@ -5,7 +5,11 @@ A GPU accelerated video effects compositor
 **v0.0.1**
 - [x] hardware clock
 - [x] VideoFrame rendering (WebGPU/WebGL)
+- [ ] Video effects
+- [ ] Browser export
 - [ ] mediabunny sample (frame)
+
+**Stretch**
 - [ ] Quad with video texture
 
 ## Adding components
