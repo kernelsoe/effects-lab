@@ -13,10 +13,16 @@ import {
 } from "@/lib/webgpu"
 import { clock } from "@/lib/clock"
 
-const SHADER = /* wgsl */ `
+const SOURCE_SHADER = /* wgsl */ `
 struct VsOut {
   @builtin(position) position: vec4f,
   @location(0) uv: vec2f,
+}
+
+fn srgb_to_linear(c: vec3f) -> vec3f {
+  let lo = c / 12.92;
+  let hi = pow((c + 0.055) / 1.055, vec3f(2.4));
+  return select(hi, lo, c <= vec3f(0.04045));
 }
 
 @vertex
@@ -35,7 +41,34 @@ fn vs(
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-  return textureSampleBaseClampToEdge(videoTexture, videoSampler, in.uv);
+  let s = textureSampleBaseClampToEdge(videoTexture, videoSampler, in.uv);
+  return vec4f(srgb_to_linear(s.rgb), s.a);
+}
+`
+
+const PRESENT_SHADER = /* wgsl */ `
+struct VsOut {
+  @builtin(position) pos: vec4f,
+  @location(0) uv: vec2f,
+}
+
+@vertex
+fn vs(@builtin(vertex_index) vid: u32) -> VsOut {
+  // Single triangle covering [-1,1]^2 (extends past with one vertex)
+  let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;  //  vid=0:-1  vid=1:3   vid=2:-1
+  let y = f32(vid & 2u) * 2.0 - 1.0;          //  vid=0:-1  vid=1:-1  vid=2:3
+  var out: VsOut;
+  out.pos = vec4f(x, y, 0.0, 1.0);
+  out.uv = vec2f((x + 1.0) * 0.5, (1.0 - y) * 0.5);  // top-left origin
+  return out;
+}
+
+@group(0) @binding(0) var samp: sampler;
+@group(0) @binding(1) var tex: texture_2d<f32>;
+
+@fragment
+fn fs(in: VsOut) -> @location(0) vec4f {
+  return textureSample(tex, samp, in.uv);
 }
 `
 
@@ -79,14 +112,15 @@ export function Canvas() {
         quadData,
         "editor-renderer/vertex",
       )
-      const shader = createShaderModule(device, SHADER, "editor-renderer/shader")
+      const sourceShader = createShaderModule(device, SOURCE_SHADER, "editor-renderer/source-shader")
+      const presentShader = createShaderModule(device, PRESENT_SHADER, "editor-renderer/present-shader")
       const sampler = createLinearSampler(device, "editor-renderer/sampler")
 
-      const pipeline = createRenderPipeline(device, {
-        label: "editor-renderer/render-pipeline",
+      const sourcePipeline = createRenderPipeline(device, {
+        label: "editor-renderer/source-render-pipeline",
         layout: "auto",
         vertex: {
-          module: shader,
+          module: sourceShader,
           entryPoint: "vs",
           buffers: [
             {
@@ -104,11 +138,49 @@ export function Canvas() {
           ],
         },
         fragment: {
-          module: shader,
+          module: sourceShader,
           entryPoint: "fs",
-          targets: [{ format }],
+          targets: [{ format: "rgba16float" }],
         },
       })
+      const presentPipeline = createRenderPipeline(device, {
+        label: "editor-renderer/present-render-pipeline",
+        layout: "auto",
+        vertex: {
+          module: presentShader,
+          entryPoint: "vs",
+          buffers: [],
+        },
+        fragment: {
+          module: presentShader,
+          entryPoint: "fs",
+          targets: [{ format: surface.presentFormat }],
+        },
+      })
+
+      let workingRenderTarget: GPUTexture | null = null
+      let workingView: GPUTextureView | null = null
+      let presentBindGroup: GPUBindGroup | null = null
+
+      function recreateWorkingRenderTarget() {
+        workingRenderTarget?.destroy()
+        workingRenderTarget = device.createTexture({
+          label: "editor-renderer/working-rt",
+          size: [surface.size.width, surface.size.height],
+          format: "rgba16float",
+          usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+        })
+        workingView = workingRenderTarget.createView()
+        presentBindGroup = device.createBindGroup({
+          label: "editor-renderer/present-bind-group",
+          layout: presentPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: sampler },
+            { binding: 1, resource: workingView },
+          ],
+        })
+      }
+      recreateWorkingRenderTarget()
 
       let lastSx = 0
       let lastSy = 0
@@ -149,36 +221,55 @@ export function Canvas() {
           label: "editor-renderer/encoder",
         })
 
-        const pass = encoder.beginRenderPass({
-          label: "editor-renderer/render-pass",
-          colorAttachments: [
-            {
-              view: surface.context.getCurrentTexture().createView(),
-              loadOp: "clear",
-              storeOp: "store",
-              clearValue: [0.08, 0.09, 0.12, 1],
-            },
-          ],
-        })
-
-        const bindGroup = device.createBindGroup({
-          label: "editor-renderer/frame-bind-group",
-          layout: pipeline.getBindGroupLayout(0),
+        const sourceBindGroup = device.createBindGroup({
+          label: "editor-renderer/source-frame-bind-group",
+          layout: sourcePipeline.getBindGroupLayout(0),
           entries: [
             { binding: 0, resource: sampler },
             { binding: 1, resource: texture },
           ],
         })
+        // Pass 1: video -> working RT (with EOTF, letterbox)
+        {
+          const pass = encoder.beginRenderPass({
+            label: "source",
+            colorAttachments: [{
+              view: workingView!,
+              loadOp: "clear",
+              storeOp: "store",
+              clearValue: [0.08, 0.09, 0.12, 1],  // letterbox color (already linear-ish)
+            }],
+          })
 
-        pass.setPipeline(pipeline)
-        pass.setBindGroup(0, bindGroup)
-        pass.setVertexBuffer(0, vertices)
-        pass.draw(6)
-        pass.end()
+          pass.setPipeline(sourcePipeline)
+          pass.setBindGroup(0, sourceBindGroup)
+          pass.setVertexBuffer(0, vertices)
+          pass.draw(6)
+          pass.end()
+        }
+
+        // Pass 2: working RT → swapchain (sRGB view, hardware OETF)
+        {
+          const swapView = surface.context.getCurrentTexture().createView({
+            format: surface.presentFormat,
+          })
+          const pass = encoder.beginRenderPass({
+            label: "present",
+            colorAttachments: [{
+              view: swapView,
+              loadOp: "clear",
+              storeOp: "store",
+              clearValue: [0, 0, 0, 1],
+            }],
+          })
+          pass.setPipeline(presentPipeline)
+          pass.setBindGroup(0, presentBindGroup!)
+          pass.draw(3)  // fullscreen triangle, no vertex buffer
+          pass.end()
+        }
 
         device.queue.submit([encoder.finish()])
       }
-
 
       function renderFirstFrame() {
         const v = clock.videoEl
@@ -195,6 +286,8 @@ export function Canvas() {
       renderFirstFrame()
       addCleanup(clock.subscribe("attach", renderFirstFrame))
 
+      addCleanup(surface.onResize(recreateWorkingRenderTarget))
+      addCleanup(() => workingRenderTarget?.destroy())
       addCleanup(
         surface.onResize(() => {
           const v = clock.videoEl
