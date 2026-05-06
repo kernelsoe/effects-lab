@@ -109,6 +109,14 @@ export function createLoop(): Loop {
 
   function invalidate(reason: "seek" | "resize") {
     if (disposed) return
+    if (reason === "resize") {
+      // Synchronous: a canvas backing-store change leaves the new swapchain
+      // texture undefined until we paint. rAF deferral creates a ~16ms
+      // window where the browser stretches stale content. Render now.
+      const v = clock.videoEl
+      buildAndEmit("resize", v?.currentTime ?? 0)
+      return
+    }
     pendingReason = reason // most-recent-wins
     if (rafId) return
     rafId = requestAnimationFrame(flush)
