@@ -2,62 +2,41 @@
 
 import { useRef } from "react"
 
-import { useVideoFrame } from "@/hooks/use-video-frame"
 import useGpuCanvas from "@/hooks/use-gpu"
 import { clock } from "@/lib/clock"
 import { createRenderCore } from "@/lib/renderer/core"
-import { FrameInfo } from "@/lib/renderer/types"
+import { createLoop } from "@/lib/webgpu"
 
 export function Canvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
-  const { runtimeRef } = useGpuCanvas(canvasRef, {
+  useGpuCanvas(canvasRef, {
     label: "editor-renderer",
     async setup({ device, surface, addCleanup }) {
       const core = createRenderCore({ device, surface })
+      const loop = createLoop()
 
-      const makeInfo = (v: HTMLVideoElement): FrameInfo => ({
-        mediaTime: v.currentTime,
-        wallTime: performance.now() / 1000,
-        deltaTime: 0,
-        frameIndex: 0,
-        reason: "video-frame",
-      })
+      addCleanup(
+        loop.onFrame((info) => {
+          const v = clock.videoEl
+          if (v) core.render(v, info)
+        }),
+      )
 
-      const renderFirstFrame = () => {
-        const v = clock.videoEl
-        if (!v) return
-        if (v.readyState >= 2) {
-          core.render(v, makeInfo(v))
-        } else {
-          const onLoaded = () => core.render(v, makeInfo(v))
-          v.addEventListener("loadeddata", onLoaded, { once: true })
-          addCleanup(() => v.removeEventListener("loadeddata", onLoaded))
-        }
-      }
+      addCleanup(
+        surface.onResize(() => {
+          core.resize()
+          loop.invalidate("resize")
+        }),
+      )
 
-      renderFirstFrame()
-      addCleanup(clock.subscribe("attach", renderFirstFrame))
-
-      addCleanup(surface.onResize(() => {
-        core.resize()
-        const v = clock.videoEl
-        if (v) core.render(v, makeInfo(v))
-      }))
-
+      // Cleanup runs in reverse registration order: loop disposes first
+      // (cancels in-flight rAF/rVFC), then core (destroys textures).
       addCleanup(() => core.dispose())
-      return core
-    },
-  })
+      addCleanup(() => loop.dispose())
 
-  useVideoFrame((video) => {
-    runtimeRef.current?.render(video, { // dummy frame info for now
-      mediaTime: video.currentTime,
-      wallTime: performance.now() / 1000,
-      deltaTime: 0,
-      frameIndex: 0,
-      reason: "video-frame",
-    })
+      return { core, loop }
+    },
   })
 
   return (
