@@ -35,8 +35,13 @@ export const useTransport = create<TransportState>((set, get) => ({
     const { seek } = get()
     if (clock.ended) { seek(0) }
 
-    clock.play()
-    set({ isPlaying: true })
+    try {
+      clock.play()
+      set({ isPlaying: true })
+    }
+    catch {
+      set({ isPlaying: false })
+    }
   },
 
   pause: () => {

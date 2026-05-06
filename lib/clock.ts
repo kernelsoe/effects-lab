@@ -1,6 +1,6 @@
 // Clock Wraps any HTMLMediaElement (audio or video) so currentTime is driven by the audio hardware sample
 // clock instead of a software timer.
-type ClockEvent = "time" | "ended" | "meta"
+type ClockEvent = "time" | "ended" | "meta" | "attach" | "detach"
 
 export function createClock() {
   let el: HTMLMediaElement | null = null
@@ -29,12 +29,15 @@ export function createClock() {
       // Important: Subscribe before attach to receive catch-up emits
       if (m.readyState >= 1) emit("meta")
 
+      emit("attach")
+
       return () => {
         m.removeEventListener("seeked", onTime)
         m.removeEventListener("timeupdate", onTime)
         m.removeEventListener("ended", onEnded)
         m.removeEventListener("loadedmetadata", onMeta)
 
+        emit("detach")
         if (el === m) el = null
       }
     },

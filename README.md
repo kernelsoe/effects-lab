@@ -3,8 +3,9 @@ A GPU accelerated video effects compositor
 
 ## Roadmap
 **v0.0.1**
-- [ ] mediabunny sample (frame)
 - [x] hardware clock
+- [x] VideoFrame rendering (WebGPU/WebGL)
+- [ ] mediabunny sample (frame)
 - [ ] Quad with video texture
 
 ## Adding components
