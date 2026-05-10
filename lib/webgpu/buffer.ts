@@ -1,7 +1,7 @@
 export function createVertexBuffer(
   device: GPUDevice,
   data: BufferSource,
-  label: string,
+  label: string
 ): GPUBuffer {
   const buffer = device.createBuffer({
     label,
@@ -15,7 +15,7 @@ export function createVertexBuffer(
 export function createIndexBuffer(
   device: GPUDevice,
   data: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>,
-  label: string,
+  label: string
 ): GPUBuffer {
   const buffer = device.createBuffer({
     label,
@@ -29,7 +29,7 @@ export function createIndexBuffer(
 export function createUniformBuffer(
   device: GPUDevice,
   byteLength: number,
-  label: string,
+  label: string
 ): GPUBuffer {
   return device.createBuffer({
     label,
@@ -44,7 +44,7 @@ export function createStorageBuffer(
   device: GPUDevice,
   byteLength: number,
   label: string,
-  opts: StorageBufferOptions = {},
+  opts: StorageBufferOptions = {}
 ): GPUBuffer {
   const usage =
     GPUBufferUsage.STORAGE |
@@ -62,7 +62,7 @@ export function writeBuffer(
   device: GPUDevice,
   buffer: GPUBuffer,
   data: GPUAllowSharedBufferSource,
-  byteOffset = 0,
+  byteOffset = 0
 ): void {
   device.queue.writeBuffer(buffer, byteOffset, data)
 }

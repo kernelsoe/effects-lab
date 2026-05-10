@@ -11,7 +11,9 @@ export type RequestDeviceOptions = {
   onLost?: (info: GPUDeviceLostInfo) => void
 }
 
-export async function requestDevice(opts: RequestDeviceOptions = {}): Promise<DeviceBundle> {
+export async function requestDevice(
+  opts: RequestDeviceOptions = {}
+): Promise<DeviceBundle> {
   if (!navigator.gpu) {
     throw new Error("WebGPU is not supported in this browser")
   }
@@ -34,7 +36,7 @@ export async function requestDevice(opts: RequestDeviceOptions = {}): Promise<De
       const supported = adapter.limits[limit as keyof GPUSupportedLimits]
       if (typeof supported === "number" && value > supported) {
         throw new Error(
-          `Required WebGPU limit ${limit}=${value} exceeds adapter limit ${supported}`,
+          `Required WebGPU limit ${limit}=${value} exceeds adapter limit ${supported}`
         )
       }
     }

@@ -9,11 +9,7 @@ import { useTransport } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { useCallback, useRef } from "react"
 
-export function TransportBar({
-  canPlay
-}: {
-  canPlay: boolean
-}) {
+export function TransportBar({ canPlay }: { canPlay: boolean }) {
   return (
     <div
       className={cn(
@@ -40,11 +36,7 @@ function PlayerStatus() {
   ) : null
 }
 
-function PlayPauseButton({
-  canPlay
-}: {
-  canPlay: boolean
-}) {
+function PlayPauseButton({ canPlay }: { canPlay: boolean }) {
   const isPlaying = useTransport((s) => s.isPlaying)
   const toggle = useTransport((s) => s.toggle)
 
@@ -66,7 +58,7 @@ function TimeDisplay() {
   const duration = useTransport((s) => s.duration)
 
   return (
-    <div className="font-mono text-xs tabular-nums text-muted-foreground">
+    <div className="font-mono text-xs text-muted-foreground tabular-nums">
       {format(time)} / {format(duration)}
     </div>
   )
@@ -92,17 +84,22 @@ function ProgressBar() {
 
   const progress = duration > 0 ? Math.min(1, time / duration) : 0
 
-  const timeFromPointer = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const t = (e.clientX - rect.left) * (duration / rect.width)
-    return Math.max(0, Math.min(duration, t))
-  }, [duration])
+  const timeFromPointer = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect()
+      const t = (e.clientX - rect.left) * (duration / rect.width)
+      return Math.max(0, Math.min(duration, t))
+    },
+    [duration]
+  )
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId)
     isSeeking.current = true
     wasPlayingRef.current = useTransport.getState().isPlaying
-    if (wasPlayingRef.current) { pause() }
+    if (wasPlayingRef.current) {
+      pause()
+    }
 
     const t = timeFromPointer(e)
     setScrubTime(t)
@@ -110,7 +107,9 @@ function ProgressBar() {
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isSeeking.current) { return }
+    if (!isSeeking.current) {
+      return
+    }
     const t = timeFromPointer(e)
     setScrubTime(t)
     seek(t)
@@ -120,7 +119,9 @@ function ProgressBar() {
     e.currentTarget.releasePointerCapture(e.pointerId)
     isSeeking.current = false
     setScrubTime(null)
-    if (wasPlayingRef.current) { play() }
+    if (wasPlayingRef.current) {
+      play()
+    }
   }
 
   return (

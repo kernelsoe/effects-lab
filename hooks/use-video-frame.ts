@@ -46,10 +46,14 @@ export function useVideoFrame(cb: FrameCallback) {
       active = null
     }
 
-    start()                                              // already attached?
-    const offAttach = clock.subscribe("attach", start)   // wait for it
-    const offDetach = clock.subscribe("detach", stop)    // tear down on swap
+    start() // already attached?
+    const offAttach = clock.subscribe("attach", start) // wait for it
+    const offDetach = clock.subscribe("detach", stop) // tear down on swap
 
-    return () => { stop(); offAttach(); offDetach() }
+    return () => {
+      stop()
+      offAttach()
+      offDetach()
+    }
   }, [])
 }

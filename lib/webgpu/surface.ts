@@ -2,8 +2,8 @@ export type SurfaceSize = { width: number; height: number }
 
 export type Surface = {
   readonly context: GPUCanvasContext
-  readonly format: GPUTextureFormat          // storage format
-  readonly presentFormat: GPUTextureFormat   // sRGB view format
+  readonly format: GPUTextureFormat // storage format
+  readonly presentFormat: GPUTextureFormat // sRGB view format
   readonly size: SurfaceSize
   onResize(cb: (size: SurfaceSize) => void): () => void
   dispose(): void
@@ -12,7 +12,7 @@ export type Surface = {
 export function configureSurface(
   canvas: HTMLCanvasElement,
   device: GPUDevice,
-  format: GPUTextureFormat,
+  format: GPUTextureFormat
 ): Surface {
   const context = canvas.getContext("webgpu")
   if (!context) {

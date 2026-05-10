@@ -48,10 +48,18 @@ export function createClock() {
     },
     play: () => el?.play(),
     pause: () => el?.pause(),
-    seek: (t: number) => { if (el) el.currentTime = t },
-    get time() { return el?.currentTime ?? 0 },
-    get duration() { return el?.duration ?? 0 },
-    get ended() { return el?.ended ?? false },
+    seek: (t: number) => {
+      if (el) el.currentTime = t
+    },
+    get time() {
+      return el?.currentTime ?? 0
+    },
+    get duration() {
+      return el?.duration ?? 0
+    },
+    get ended() {
+      return el?.ended ?? false
+    },
     // Type-narrowed accessor for the rVFC API (video-only).
     get videoEl(): HTMLVideoElement | null {
       return el instanceof HTMLVideoElement ? el : null

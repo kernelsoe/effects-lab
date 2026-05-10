@@ -8,7 +8,8 @@ import { useTransport } from "@/lib/store"
 import { Canvas } from "./canvas"
 import { TransportBar } from "./transport-bar"
 
-const SAMPLE_SRC = process.env.NODE_ENV === "development" ? "/media/landscape.mp4" : undefined
+const SAMPLE_SRC =
+  process.env.NODE_ENV === "development" ? "/media/landscape.mp4" : undefined
 
 export function Editor() {
   const [src, setSrc] = useState(SAMPLE_SRC)
@@ -24,7 +25,11 @@ export function Editor() {
     const offEnded = clock.subscribe("ended", pause)
     const detach = clock.attach(el)
 
-    return () => { offMeta(); offEnded(); detach() }
+    return () => {
+      offMeta()
+      offEnded()
+      detach()
+    }
   }, [setDuration, pause])
 
   return (
@@ -41,7 +46,9 @@ export function Editor() {
         playsInline
         // muted
         className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
-      />
+      >
+        <track kind="captions" />
+      </video>
       <Canvas />
       <TransportBar canPlay={src !== undefined} />
     </div>

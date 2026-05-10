@@ -51,7 +51,9 @@ export const useTransport = create<TransportState>((set, get) => ({
 
     try {
       const { seek } = get()
-      if (clock.ended) { seek(0) }
+      if (clock.ended) {
+        seek(0)
+      }
 
       await clock.play()
     } catch (cause) {
@@ -75,8 +77,11 @@ export const useTransport = create<TransportState>((set, get) => ({
 
   toggle: () => {
     const { isPlaying, play, pause } = get()
-    if (isPlaying) { pause() }
-    else { play() }
+    if (isPlaying) {
+      pause()
+    } else {
+      play()
+    }
   },
 
   seek: (time) => {

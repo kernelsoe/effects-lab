@@ -14,8 +14,12 @@ export function useCurrentTime() {
   const [engineTime, setEngineTime] = useState(0)
 
   useEffect(() => {
-    const unSubscribeTime = clock.subscribe("time", () => setEngineTime(clock.time))
-    return () => { unSubscribeTime() }
+    const unSubscribeTime = clock.subscribe("time", () =>
+      setEngineTime(clock.time)
+    )
+    return () => {
+      unSubscribeTime()
+    }
   }, [])
 
   useEffect(() => {

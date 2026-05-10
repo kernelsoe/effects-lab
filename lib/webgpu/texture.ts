@@ -7,7 +7,7 @@ export function textureFromImageBitmap(
   device: GPUDevice,
   bitmap: ImageBitmap,
   label: string,
-  opts: TextureFromBitmapOptions = {},
+  opts: TextureFromBitmapOptions = {}
 ): GPUTexture {
   const format = opts.format ?? "rgba8unorm"
   const texture = device.createTexture({
@@ -22,7 +22,7 @@ export function textureFromImageBitmap(
   device.queue.copyExternalImageToTexture(
     { source: bitmap },
     { texture },
-    { width: bitmap.width, height: bitmap.height },
+    { width: bitmap.width, height: bitmap.height }
   )
 
   return texture
@@ -34,14 +34,17 @@ export function textureFromImageBitmap(
  */
 export function importVideoFrame(
   device: GPUDevice,
-  source: HTMLVideoElement | VideoFrame,
+  source: HTMLVideoElement | VideoFrame
 ): GPUExternalTexture {
   return device.importExternalTexture({
     source,
   })
 }
 
-export function createLinearSampler(device: GPUDevice, label?: string): GPUSampler {
+export function createLinearSampler(
+  device: GPUDevice,
+  label?: string
+): GPUSampler {
   return device.createSampler({
     label,
     addressModeU: "clamp-to-edge",

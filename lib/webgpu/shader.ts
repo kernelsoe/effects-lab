@@ -1,7 +1,7 @@
 export function createShaderModule(
   device: GPUDevice,
   code: string,
-  label: string,
+  label: string
 ): GPUShaderModule {
   return device.createShaderModule({ label, code })
 }
@@ -26,7 +26,7 @@ export type RenderPipelineOptions = {
 
 export function createRenderPipeline(
   device: GPUDevice,
-  opts: RenderPipelineOptions,
+  opts: RenderPipelineOptions
 ): GPURenderPipeline {
   return device.createRenderPipeline({
     label: opts.label,

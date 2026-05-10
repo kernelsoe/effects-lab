@@ -104,7 +104,9 @@ describe("buffer helpers", () => {
   test("creates read-only storage buffers without copy-out usage", () => {
     const { buffers, device } = createMockDevice()
 
-    createStorageBuffer(device, 128, "test/storage-readonly", { readOnly: true })
+    createStorageBuffer(device, 128, "test/storage-readonly", {
+      readOnly: true,
+    })
 
     expect(buffers[0]?.descriptor).toEqual({
       label: "test/storage-readonly",
