@@ -110,7 +110,7 @@ function setQuadPositions(out: Float32Array, sx: number, sy: number) {
 
 export type RenderCore = {
   render(source: HTMLVideoElement, info: FrameInfo): void
-  setEffects(effects: CompiledEffect<any>[]): void
+  setEffects(effects: CompiledEffect<never>[]): void
   resize(): void // re-allocates working RT to current surface size
   dispose(): void
 }
@@ -122,7 +122,7 @@ export function createRenderCore({
   device: GPUDevice
   surface: Surface
 }): RenderCore {
-  let effects: CompiledEffect<any>[] = []
+  let effects: CompiledEffect<never>[] = []
   const quadData = new Float32Array(QUAD_VERTICES)
 
   const vertices = createVertexBuffer(
@@ -335,7 +335,7 @@ export function createRenderCore({
     device.queue.submit([encoder.finish()])
   }
 
-  function setEffects(next: CompiledEffect<any>[]) {
+  function setEffects(next: CompiledEffect<never>[]) {
     effects = next
   }
 

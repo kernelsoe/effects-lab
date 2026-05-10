@@ -1,5 +1,5 @@
-import { requestDevice, configureSurface, Surface } from "@/lib/webgpu"
 import { RefObject, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { configureSurface, requestDevice, Surface } from "@/lib/webgpu"
 
 type GpuSetupContext = {
   adapter: GPUAdapter
@@ -98,7 +98,7 @@ export default function useGpuCanvas<Runtime>(
       cancelled = true
       runCleanup()
     }
-  }, [options.label])
+  }, [canvasRef, options.label])
 
   return {
     ready,

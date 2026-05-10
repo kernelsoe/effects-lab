@@ -2,12 +2,11 @@
 
 import { PauseIcon, PlayIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-
+import { useCallback, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { useCurrentTime } from "@/hooks/use-current-time"
 import { useTransport } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { useCallback, useRef } from "react"
 
 export function TransportBar({ canPlay }: { canPlay: boolean }) {
   return (
