@@ -57,7 +57,7 @@ function TimeDisplay() {
   const duration = useTransport((s) => s.duration)
 
   return (
-    <div className="font-mono text-xs text-muted-foreground tabular-nums">
+    <div className="font-mono text-xs text-muted-foreground tabular-nums select-none">
       {format(time)} / {format(duration)}
     </div>
   )
