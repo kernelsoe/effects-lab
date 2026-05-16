@@ -19,11 +19,3 @@ To add components, run the following command:
 ```bash
 bunx shadcn@latest add button
 ```
-
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button";
-```

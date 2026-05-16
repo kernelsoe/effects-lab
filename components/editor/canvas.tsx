@@ -81,7 +81,7 @@ export function Canvas() {
       />
 
       <div className="absolute top-3 right-3 w-1/4 h-1/2 text-white bg-zinc-900 rounded-xl p-5">
-        <label>brightness</label>
+        <label>brightness: {params.brightness}</label>
         <Slider
           value={[params.brightness]}
           min={-0.5}
@@ -92,7 +92,7 @@ export function Canvas() {
           }}
         />
 
-        <label>contrast</label>
+        <label>contrast: {params.contrast}</label>
         <Slider
           value={[params.contrast]}
           min={0}

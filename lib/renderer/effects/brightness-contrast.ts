@@ -14,8 +14,7 @@ import {
 type Params = { brightness: number; contrast: number }
 
 const SHADER = /* wgsl */ `
-  // Fullscreen triangle vertex stage. Same trick as your present pass:
-  // derive NDC from vertex_index, no vertex buffer needed.
+  // derive NDC from vertex_index without vertex buffer
   struct VsOut {
     @builtin(position) pos: vec4f,
     @location(0) uv: vec2f,
@@ -35,7 +34,7 @@ const SHADER = /* wgsl */ `
   struct Params {
     brightness: f32,
     contrast: f32,
-    // 8 bytes of padding implicit — your TS-side buffer is 16 bytes anyway.
+    // 8 bytes of padding implicit JS-side buffer is 16 bytes anyway.
   }
   @group(0) @binding(0) var samp: sampler;
   @group(0) @binding(1) var inputTex: texture_2d<f32>;
