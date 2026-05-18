@@ -1,20 +1,22 @@
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 
 import useGpuCanvas from "@/hooks/use-gpu"
 import { clock } from "@/lib/clock"
 import { createRenderCore } from "@/lib/renderer/core"
 import { brightnessContrastEffect } from "@/lib/renderer/effects/brightness-contrast"
+import { defaultsOf, type ParamSpec } from "@/lib/renderer/types"
 import { createLoop } from "@/lib/webgpu"
 import { Slider } from "../ui/slider"
 
+const effectDef = brightnessContrastEffect
+
 export function Canvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [params, setParams] = useState(brightnessContrastEffect.defaults)
-  const effectRef = useRef<ReturnType<
-    typeof brightnessContrastEffect.compile
-  > | null>(null)
+  const defaults = useMemo(() => defaultsOf(effectDef), [])
+  const [params, setParams] = useState(defaults)
+  const effectRef = useRef<ReturnType<typeof effectDef.compile> | null>(null)
 
   const { runtimeRef } = useGpuCanvas(canvasRef, {
     label: "editor-renderer",
@@ -41,12 +43,12 @@ export function Canvas() {
       addCleanup(() => core.dispose())
       addCleanup(() => loop.dispose())
 
-      const effect = brightnessContrastEffect.compile(
+      const effect = effectDef.compile(
         {
           device,
           workingFormat: "rgba16float",
         },
-        brightnessContrastEffect.defaults
+        defaults
       )
       core.setEffects([effect])
       effectRef.current = effect
@@ -80,33 +82,60 @@ export function Canvas() {
         className="aspect-video w-full max-w-5xl rounded-lg border bg-black"
       />
 
-      <div className="absolute top-3 right-3 w-1/4 h-1/2 text-white bg-zinc-900 rounded-xl p-5">
-        <label>brightness: {params.brightness}</label>
-        <Slider
-          value={[params.brightness]}
-          min={-0.5}
-          max={0.5}
-          step={0.01}
-          onValueChange={(value) => {
-            updateParams({ brightness: numberValue(value) ?? 0 })
-          }}
-        />
-
-        <label>contrast: {params.contrast}</label>
-        <Slider
-          value={[params.contrast]}
-          min={0}
-          max={2}
-          step={0.01}
-          onValueChange={(value) => {
-            updateParams({ contrast: numberValue(value) ?? 1 })
-          }}
-        />
+      <div className="absolute top-3 right-3 w-1/4 text-white bg-zinc-900 rounded-xl p-5">
+        {Object.entries(effectDef.params).map(([key, spec]) => (
+          <ParamControl
+            key={key}
+            spec={spec}
+            value={params[key as keyof typeof params]}
+            onChange={(v) =>
+              updateParams({ [key]: v } as Partial<typeof params>)
+            }
+          />
+        ))}
       </div>
     </div>
   )
 }
 
+function ParamControl({
+  spec,
+  value,
+  onChange,
+}: {
+  spec: ParamSpec
+  value: number
+  onChange: (v: number) => void
+}) {
+  const toUI = spec.toUI ?? identity
+  const fromUI = spec.fromUI ?? identity
+  const format = spec.format ?? Math.round
+  const ui = toUI(value)
+
+  return (
+    <>
+      <label>
+        {spec.label}: {format(ui)}
+      </label>
+      <Slider
+        value={[ui]}
+        min={spec.min}
+        max={spec.max}
+        step={spec.step}
+        onValueChange={(v) => {
+          const next = numberValue(v)
+          if (next === undefined) return
+          onChange(fromUI(next))
+        }}
+      />
+    </>
+  )
+}
+
 function numberValue(input: number | readonly number[]) {
   return Array.isArray(input) ? input[0] : input
+}
+
+function identity(v: number) {
+  return v
 }

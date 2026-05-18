@@ -14,7 +14,6 @@ import {
 type Params = { brightness: number; contrast: number }
 
 const SHADER = /* wgsl */ `
-  // derive NDC from vertex_index without vertex buffer
   struct VsOut {
     @builtin(position) pos: vec4f,
     @location(0) uv: vec2f,
@@ -22,11 +21,21 @@ const SHADER = /* wgsl */ `
 
   @vertex
   fn vs(@builtin(vertex_index) vid: u32) -> VsOut {
-    let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;
-    let y = f32(vid & 2u) * 2.0 - 1.0;
+    let positions = array<vec2f, 3>(
+      vec2f(-1.0, -1.0),
+      vec2f( 3.0, -1.0),
+      vec2f(-1.0,  3.0),
+    );
+
+    let uvs = array<vec2f, 3>(
+      vec2f(0.0,  1.0),
+      vec2f(2.0,  1.0),
+      vec2f(0.0, -1.0),
+    );
+
     var out: VsOut;
-    out.pos = vec4f(x, y, 0.0, 1.0);
-    out.uv = vec2f((x + 1.0) * 0.5, (1.0 - y) * 0.5);  // top-left origin
+    out.pos = vec4f(positions[vid], 0.0, 1.0);
+    out.uv = uvs[vid];  // top-left origin
     return out;
   }
 
@@ -34,7 +43,8 @@ const SHADER = /* wgsl */ `
   struct Params {
     brightness: f32,
     contrast: f32,
-    // 8 bytes of padding implicit JS-side buffer is 16 bytes anyway.
+    _pad0: f32,
+    _pad1: f32,
   }
   @group(0) @binding(0) var samp: sampler;
   @group(0) @binding(1) var inputTex: texture_2d<f32>;
@@ -55,9 +65,25 @@ const SHADER = /* wgsl */ `
 export const brightnessContrastEffect: EffectDefinition<Params> = {
   id: "brightness-contrast-effect",
   label: "Brightness / Contrast",
-  defaults: {
-    brightness: 0,
-    contrast: 1,
+  params: {
+    brightness: {
+      label: "brightness",
+      default: 0,
+      min: -100,
+      max: 100,
+      step: 1,
+      toUI: (v) => v * 200,
+      fromUI: (v) => v / 200,
+    },
+    contrast: {
+      label: "contrast",
+      default: 1,
+      min: -100,
+      max: 100,
+      step: 1,
+      toUI: (v) => (v - 1) * 100,
+      fromUI: (v) => v / 100 + 1,
+    },
   },
   compile(ctx: CompileContext, params: Params): CompiledEffect<Params> {
     // shader
