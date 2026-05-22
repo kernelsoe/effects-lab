@@ -37,7 +37,7 @@ fn vs(
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
   let s = textureSampleBaseClampToEdge(videoTexture, videoSampler, in.uv);
-  return vec4f(srgb_to_linear(s.rgb), s.a);
+  return vec4f(srgb_to_linear(s.rgb), s.a); // still sRGB encoded (NO auto decode) so we need to manually convert
 }
 `
 

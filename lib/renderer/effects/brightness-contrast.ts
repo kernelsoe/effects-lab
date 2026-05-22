@@ -67,6 +67,7 @@ export const brightnessContrastEffect: EffectDefinition<Params> = {
   label: "Brightness / Contrast",
   params: {
     brightness: {
+      // [-0.5, 0.5]
       label: "brightness",
       default: 0,
       min: -100,
@@ -76,6 +77,7 @@ export const brightnessContrastEffect: EffectDefinition<Params> = {
       fromUI: (v) => v / 200,
     },
     contrast: {
+      // [0, 2]
       label: "contrast",
       default: 1,
       min: -100,
@@ -90,7 +92,7 @@ export const brightnessContrastEffect: EffectDefinition<Params> = {
     const shader = createShaderModule(
       ctx.device,
       SHADER,
-      "effects/brighness-contrast/shader"
+      "effects/brightness-contrast/shader"
     )
 
     // sampler
@@ -101,12 +103,12 @@ export const brightnessContrastEffect: EffectDefinition<Params> = {
     const uniformBuffer = createUniformBuffer(
       ctx.device,
       uniformData.byteLength,
-      "effects/brighness-contrast/uniform"
+      "effects/brightness-contrast/uniform"
     )
 
     // pipeline
     const pipeline = createRenderPipeline(ctx.device, {
-      label: "effects/brighness-contrast/pipeline",
+      label: "effects/brightness-contrast/pipeline",
       layout: "auto",
       vertex: {
         module: shader,
@@ -135,7 +137,7 @@ export const brightnessContrastEffect: EffectDefinition<Params> = {
     ) {
       // cache later
       const bindGroup = ctx.device.createBindGroup({
-        label: "effects/brighness-contrast/bindgroup",
+        label: "effects/brightness-contrast/bindgroup",
         entries: [
           { binding: 0, resource: sampler },
           { binding: 1, resource: input },
