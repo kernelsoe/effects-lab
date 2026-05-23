@@ -11,7 +11,7 @@ import {
   createUniformBuffer,
 } from "@/lib/webgpu"
 
-type Params = { brightness: number; contrast: number }
+type BrightnessContrastParams = { brightness: number; contrast: number }
 
 const SHADER = /* wgsl */ `
   struct VsOut {
@@ -62,125 +62,129 @@ const SHADER = /* wgsl */ `
   }
 `
 
-export const brightnessContrastEffect: EffectDefinition<Params> = {
-  id: "brightness-contrast-effect",
-  label: "Brightness / Contrast",
-  params: {
-    brightness: {
-      // [-0.5, 0.5]
-      label: "brightness",
-      default: 0,
-      min: -100,
-      max: 100,
-      step: 1,
-      toUI: (v) => v * 200,
-      fromUI: (v) => v / 200,
-    },
-    contrast: {
-      // [0, 2]
-      label: "contrast",
-      default: 1,
-      min: -100,
-      max: 100,
-      step: 1,
-      toUI: (v) => (v - 1) * 100,
-      fromUI: (v) => v / 100 + 1,
-    },
-  },
-  compile(ctx: CompileContext, params: Params): CompiledEffect<Params> {
-    // shader
-    const shader = createShaderModule(
-      ctx.device,
-      SHADER,
-      "effects/brightness-contrast/shader"
-    )
-
-    // sampler
-    const sampler = createLinearSampler(ctx.device)
-
-    // uniform buffer
-    const uniformData = new Float32Array(4) // 16 bytes total
-    const uniformBuffer = createUniformBuffer(
-      ctx.device,
-      uniformData.byteLength,
-      "effects/brightness-contrast/uniform"
-    )
-
-    // pipeline
-    const pipeline = createRenderPipeline(ctx.device, {
-      label: "effects/brightness-contrast/pipeline",
-      layout: "auto",
-      vertex: {
-        module: shader,
-        entryPoint: "vs",
+export const brightnessContrastEffect: EffectDefinition<BrightnessContrastParams> =
+  {
+    id: "brightness-contrast-effect",
+    label: "Brightness / Contrast",
+    params: {
+      brightness: {
+        // [-0.5, 0.5]
+        label: "brightness",
+        default: 0,
+        min: -100,
+        max: 100,
+        step: 1,
+        toUI: (v) => v * 200,
+        fromUI: (v) => v / 200,
       },
-      fragment: {
-        module: shader,
-        entryPoint: "fs",
-        targets: [{ format: ctx.workingFormat }],
+      contrast: {
+        // [0, 2]
+        label: "contrast",
+        default: 1,
+        min: -100,
+        max: 100,
+        step: 1,
+        toUI: (v) => (v - 1) * 100,
+        fromUI: (v) => v / 100 + 1,
       },
-    })
+    },
+    compile(
+      ctx: CompileContext,
+      params: BrightnessContrastParams
+    ): CompiledEffect<BrightnessContrastParams> {
+      // shader
+      const shader = createShaderModule(
+        ctx.device,
+        SHADER,
+        "effects/brightness-contrast/shader"
+      )
 
-    function writeUniforms(p: Params) {
-      uniformData[0] = p.brightness
-      uniformData[1] = p.contrast
-      // 2, 3 left as 0 padding
-      ctx.device.queue.writeBuffer(uniformBuffer, 0, uniformData)
-    }
-    writeUniforms(params)
+      // sampler
+      const sampler = createLinearSampler(ctx.device)
 
-    function render(
-      encoder: GPUCommandEncoder,
-      input: GPUTextureView,
-      output: GPUTextureView,
-      _info: FrameInfo
-    ) {
-      // cache later
-      const bindGroup = ctx.device.createBindGroup({
-        label: "effects/brightness-contrast/bindgroup",
-        entries: [
-          { binding: 0, resource: sampler },
-          { binding: 1, resource: input },
-          {
-            binding: 2,
-            resource: {
-              buffer: uniformBuffer,
+      // uniform buffer
+      const uniformData = new Float32Array(4) // 16 bytes total
+      const uniformBuffer = createUniformBuffer(
+        ctx.device,
+        uniformData.byteLength,
+        "effects/brightness-contrast/uniform"
+      )
+
+      // pipeline
+      const pipeline = createRenderPipeline(ctx.device, {
+        label: "effects/brightness-contrast/pipeline",
+        layout: "auto",
+        vertex: {
+          module: shader,
+          entryPoint: "vs",
+        },
+        fragment: {
+          module: shader,
+          entryPoint: "fs",
+          targets: [{ format: ctx.workingFormat }],
+        },
+      })
+
+      function writeUniforms(p: BrightnessContrastParams) {
+        uniformData[0] = p.brightness
+        uniformData[1] = p.contrast
+        // 2, 3 left as 0 padding
+        ctx.device.queue.writeBuffer(uniformBuffer, 0, uniformData)
+      }
+      writeUniforms(params)
+
+      function render(
+        encoder: GPUCommandEncoder,
+        input: GPUTextureView,
+        output: GPUTextureView,
+        _info: FrameInfo
+      ) {
+        // cache later
+        const bindGroup = ctx.device.createBindGroup({
+          label: "effects/brightness-contrast/bindgroup",
+          entries: [
+            { binding: 0, resource: sampler },
+            { binding: 1, resource: input },
+            {
+              binding: 2,
+              resource: {
+                buffer: uniformBuffer,
+              },
             },
-          },
-        ],
-        layout: pipeline.getBindGroupLayout(0),
-      })
+          ],
+          layout: pipeline.getBindGroupLayout(0),
+        })
 
-      const pass = encoder.beginRenderPass({
-        label: "pass",
-        colorAttachments: [
-          {
-            view: output,
-            loadOp: "clear",
-            storeOp: "store",
-            clearValue: [0, 0, 0, 1],
-          },
-        ],
-      })
+        const pass = encoder.beginRenderPass({
+          label: "pass",
+          colorAttachments: [
+            {
+              view: output,
+              loadOp: "clear",
+              storeOp: "store",
+              clearValue: [0, 0, 0, 1],
+            },
+          ],
+        })
 
-      pass.setPipeline(pipeline)
-      pass.setBindGroup(0, bindGroup)
-      pass.draw(3)
-      pass.end()
-    }
+        pass.setPipeline(pipeline)
+        pass.setBindGroup(0, bindGroup)
+        pass.draw(3)
+        pass.end()
+      }
 
-    function updateParams(p: Params) {
-      writeUniforms(p)
-    }
+      function updateParams(p: BrightnessContrastParams) {
+        writeUniforms(p)
+      }
 
-    function dispose() {
-      uniformBuffer.destroy()
-    }
+      function dispose() {
+        uniformBuffer.destroy()
+      }
 
-    return {
-      render,
-      updateParams,
-      dispose,
-    }
-  },
-}
+      return {
+        render,
+        updateParams,
+        dispose,
+      }
+    },
+  }

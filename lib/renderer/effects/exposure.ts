@@ -11,7 +11,7 @@ import {
   createUniformBuffer,
 } from "@/lib/webgpu"
 
-type Params = { stops: number }
+type ExporsureParams = { stops: number }
 
 const SHADER = /* wgsl */ `
   struct VsOut {
@@ -59,7 +59,7 @@ const SHADER = /* wgsl */ `
   }
 `
 
-export const exposureEffect: EffectDefinition<Params> = {
+export const exposureEffect: EffectDefinition<ExporsureParams> = {
   id: "exposure-effect",
   label: "Exposure",
   params: {
@@ -76,7 +76,10 @@ export const exposureEffect: EffectDefinition<Params> = {
       fromUI: (v) => (v / 100) * 2,
     },
   },
-  compile(ctx: CompileContext, params: Params): CompiledEffect<Params> {
+  compile(
+    ctx: CompileContext,
+    params: ExporsureParams
+  ): CompiledEffect<ExporsureParams> {
     // shader
     const shader = createShaderModule(
       ctx.device,
@@ -110,7 +113,7 @@ export const exposureEffect: EffectDefinition<Params> = {
       },
     })
 
-    function writeUniforms(p: Params) {
+    function writeUniforms(p: ExporsureParams) {
       uniformData[0] = p.stops
       // 1, 2, 3 left as 0 padding
       ctx.device.queue.writeBuffer(uniformBuffer, 0, uniformData)
@@ -157,7 +160,7 @@ export const exposureEffect: EffectDefinition<Params> = {
       pass.end()
     }
 
-    function updateParams(p: Params) {
+    function updateParams(p: ExporsureParams) {
       writeUniforms(p)
     }
 

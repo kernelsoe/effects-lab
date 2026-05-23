@@ -11,7 +11,7 @@ import {
   createUniformBuffer,
 } from "@/lib/webgpu"
 
-type Params = { saturation: number }
+type SaturationParams = { saturation: number }
 
 const SHADER = /* wgsl */ `
   struct VsOut {
@@ -62,7 +62,7 @@ const SHADER = /* wgsl */ `
   }
 `
 
-export const saturationEffect: EffectDefinition<Params> = {
+export const saturationEffect: EffectDefinition<SaturationParams> = {
   id: "saturation-effect",
   label: "Saturation",
   params: {
@@ -79,7 +79,10 @@ export const saturationEffect: EffectDefinition<Params> = {
       fromUI: (v) => v / 100 + 1,
     },
   },
-  compile(ctx: CompileContext, params: Params): CompiledEffect<Params> {
+  compile(
+    ctx: CompileContext,
+    params: SaturationParams
+  ): CompiledEffect<SaturationParams> {
     // shader
     const shader = createShaderModule(
       ctx.device,
@@ -113,7 +116,7 @@ export const saturationEffect: EffectDefinition<Params> = {
       },
     })
 
-    function writeUniforms(p: Params) {
+    function writeUniforms(p: SaturationParams) {
       uniformData[0] = p.saturation
       // 1, 2, 3 left as 0 padding
       ctx.device.queue.writeBuffer(uniformBuffer, 0, uniformData)
@@ -160,7 +163,7 @@ export const saturationEffect: EffectDefinition<Params> = {
       pass.end()
     }
 
-    function updateParams(p: Params) {
+    function updateParams(p: SaturationParams) {
       writeUniforms(p)
     }
 

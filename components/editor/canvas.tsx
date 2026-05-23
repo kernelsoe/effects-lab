@@ -5,22 +5,17 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import useGpuCanvas from "@/hooks/use-gpu"
 import { clock } from "@/lib/clock"
 import { createRenderCore } from "@/lib/renderer/core"
-import { brightnessContrastEffect } from "@/lib/renderer/effects/brightness-contrast"
-import { exposureEffect } from "@/lib/renderer/effects/exposure"
-import { saturationEffect } from "@/lib/renderer/effects/saturation"
 import {
-  type CompileContext,
-  defaultsOf,
-  type ParamSpec,
-} from "@/lib/renderer/types"
+  DEFAULT_EFFECT_CHAIN,
+  EFFECTS_REGISTRY,
+} from "@/lib/renderer/effects/registry"
+import { type ParamSpec, RuntimeEffectDefinition } from "@/lib/renderer/types"
 import { createLoop } from "@/lib/webgpu"
 import { Slider } from "../ui/slider"
 
 export function Canvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [bc, setBc] = useState(defaultsOf(brightnessContrastEffect))
-  const [sat, setSat] = useState(defaultsOf(saturationEffect))
-  const [exp, setExp] = useState(defaultsOf(exposureEffect))
+  const [instances, setInstances] = useState(DEFAULT_EFFECT_CHAIN)
 
   const { ready, runtimeRef } = useGpuCanvas(canvasRef, {
     label: "editor-renderer",
@@ -47,54 +42,49 @@ export function Canvas() {
       addCleanup(() => core.dispose())
       addCleanup(() => loop.dispose())
 
-      const ctx = {
-        device,
-        workingFormat: "rgba16float",
-      } as CompileContext
-
-      const brightness = brightnessContrastEffect.compile(
-        ctx,
-        defaultsOf(brightnessContrastEffect)
+      const compiled = instances.map((inst) =>
+        EFFECTS_REGISTRY[inst.id].compile(
+          { device, workingFormat: "rgba16float" },
+          inst.params
+        )
       )
-      const saturation = saturationEffect.compile(
-        ctx,
-        defaultsOf(saturationEffect)
-      )
-      const exposure = exposureEffect.compile(ctx, defaultsOf(exposureEffect))
 
-      core.setEffects([exposure, brightness, saturation]) // Order by position in the instance array
+      core.setEffects(compiled)
 
-      addCleanup(() => {
-        brightness.dispose()
-        saturation.dispose()
-        exposure.dispose()
-      })
+      addCleanup(() => compiled.forEach((c) => c.dispose()))
 
-      return { core, loop, brightness, saturation, exposure }
+      return { core, loop, compiled }
     },
   })
 
-  const updateBcParams = useCallback((next: Partial<typeof bc>) => {
-    setBc((prev) => ({ ...prev, ...next }))
-  }, [])
-
-  const updateSatParams = useCallback((next: Partial<typeof sat>) => {
-    setSat((prev) => ({ ...prev, ...next }))
-  }, [])
-
-  const updateExpParams = useCallback((next: Partial<typeof exp>) => {
-    setExp((prev) => ({ ...prev, ...next }))
-  }, [])
+  const updateInstanceParams = useCallback(
+    (index: number, next: Record<string, number>) => {
+      {
+        setInstances((prev) =>
+          prev.map((inst, i) =>
+            i === index
+              ? {
+                  ...inst,
+                  params: {
+                    ...inst.params,
+                    ...next,
+                  },
+                }
+              : inst
+          )
+        )
+      }
+    },
+    []
+  )
 
   useEffect(() => {
     if (!ready) return
     const r = runtimeRef.current
     if (!r) return
-    r.brightness.updateParams(bc)
-    r.saturation.updateParams(sat)
-    r.exposure.updateParams(exp)
-    r.loop.invalidate("seek")
-  }, [ready, runtimeRef.current, bc, sat, exp])
+    instances.forEach((inst, i) => r.compiled[i].updateParams(inst.params))
+    r.loop.invalidate("param-change")
+  }, [ready, runtimeRef.current, instances])
 
   return (
     <div className="flex h-full w-full items-center justify-center p-12 pb-32">
@@ -104,35 +94,39 @@ export function Canvas() {
       />
 
       <div className="absolute top-3 right-3 w-1/4 text-white bg-zinc-900 rounded-xl p-5">
-        {Object.entries(brightnessContrastEffect.params).map(([key, spec]) => (
-          <ParamControl
-            key={key}
-            spec={spec}
-            value={bc[key as keyof typeof bc]}
-            onChange={(v) => updateBcParams({ [key]: v } as Partial<typeof bc>)}
-          />
-        ))}
-        {Object.entries(saturationEffect.params).map(([key, spec]) => (
-          <ParamControl
-            key={key}
-            spec={spec}
-            value={sat[key as keyof typeof sat]}
-            onChange={(v) =>
-              updateSatParams({ [key]: v } as Partial<typeof sat>)
-            }
-          />
-        ))}
-        {Object.entries(exposureEffect.params).map(([key, spec]) => (
-          <ParamControl
-            key={key}
-            spec={spec}
-            value={exp[key as keyof typeof exp]}
-            onChange={(v) =>
-              updateExpParams({ [key]: v } as Partial<typeof exp>)
-            }
+        {instances.map((inst, i) => (
+          <EffectPanel
+            key={i}
+            definition={EFFECTS_REGISTRY[inst.id]}
+            params={inst.params}
+            onChange={(next) => updateInstanceParams(i, next)}
           />
         ))}
       </div>
+    </div>
+  )
+}
+
+function EffectPanel({
+  definition,
+  params,
+  onChange,
+}: {
+  definition: RuntimeEffectDefinition
+  params: Record<string, number>
+  onChange: (next: Record<string, number>) => void
+}) {
+  return (
+    <div className="mb-4 last:mb-0">
+      <h3 className="mb-1 text-xs uppercase opacity-60">{definition.label}</h3>
+      {Object.entries(definition.params).map(([key, spec]) => (
+        <ParamControl
+          key={key}
+          spec={spec}
+          value={params[key] ?? spec.default}
+          onChange={(v) => onChange({ [key]: v })}
+        />
+      ))}
     </div>
   )
 }

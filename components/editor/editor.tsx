@@ -12,7 +12,7 @@ const SAMPLE_SRC =
   process.env.NODE_ENV === "development" ? "/media/landscape.mp4" : undefined
 
 export function Editor() {
-  const [src, setSrc] = useState(SAMPLE_SRC)
+  const [src, _setSrc] = useState(SAMPLE_SRC)
   const videoRef = useRef<HTMLVideoElement>(null)
   const setDuration = useTransport((s) => s.setDuration)
   const pause = useTransport((s) => s.pause)

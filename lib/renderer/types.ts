@@ -1,9 +1,12 @@
+export type FrameReason = "video-frame" | "seek" | "resize" | "param-change"
+export type InvalidationReason = Exclude<FrameReason, "video-frame">
+
 export type FrameInfo = {
   mediaTime: number // rVFC metadata.mediaTime; 0 when no source attached
   wallTime: number // monotonic seconds since session start
   deltaTime: number
   frameIndex: number
-  reason: "video-frame" | "seek" | "resize"
+  reason: FrameReason
 }
 
 export type RenderTarget = {
@@ -54,4 +57,22 @@ export function defaultsOf<P extends Record<string, number>>(
     out[key] = def.params[key as keyof P].default
   }
   return out as P
+}
+
+export type EffectParams = Record<string, number>
+
+export type RuntimeEffectDefinition = {
+  id: string
+  label: string
+  params: Record<string, ParamSpec>
+  compile(
+    ctx: CompileContext,
+    params: EffectParams
+  ): CompiledEffect<EffectParams>
+}
+
+export function runtimeEffect<P extends EffectParams>(
+  def: EffectDefinition<P>
+): RuntimeEffectDefinition {
+  return def as unknown as RuntimeEffectDefinition
 }

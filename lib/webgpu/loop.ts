@@ -1,5 +1,5 @@
 import { clock } from "@/lib/clock"
-import type { FrameInfo } from "@/lib/renderer/types"
+import type { FrameInfo, InvalidationReason } from "@/lib/renderer/types"
 
 type FrameCallback = (info: FrameInfo) => void
 
@@ -7,7 +7,7 @@ export type Loop = {
   /** Subscribe to frame fires. Returns an unsubscribe fn. */
   onFrame(cb: FrameCallback): () => void
   /** Mark the loop dirty; next animation frame fires once with this reason. */
-  invalidate(reason: "seek" | "resize"): void
+  invalidate(reason: InvalidationReason): void
   dispose(): void
 }
 
@@ -32,7 +32,7 @@ export function createLoop(): Loop {
   let videoListenerAbort: AbortController | null = null
 
   // Coalesced dirty signal
-  let pendingReason: "seek" | "resize" | null = null
+  let pendingReason: InvalidationReason | null = null
   let rafId = 0
 
   let disposed = false
@@ -107,7 +107,7 @@ export function createLoop(): Loop {
     buildAndEmit(reason, v?.currentTime ?? 0)
   }
 
-  function invalidate(reason: "seek" | "resize") {
+  function invalidate(reason: InvalidationReason) {
     if (disposed) return
     if (reason === "resize") {
       // Synchronous: a canvas backing-store change leaves the new swapchain
