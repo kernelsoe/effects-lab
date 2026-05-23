@@ -14,7 +14,7 @@ export type Loop = {
 /**
  * Unified frame dispatcher. Sources of fires:
  * - rVFC on the currently-attached clock video → reason "video-frame"
- * - invalidate("seek" | "resize")              → coalesced into one rAF
+ * - invalidate("seek" | "resize" | "param-change")              → coalesced into one rAF
  *
  * Multiple invalidations within one tick collapse into a single emit;
  * the most recent reason wins. rVFC binding follows clock attach/detach.
