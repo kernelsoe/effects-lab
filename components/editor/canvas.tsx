@@ -42,6 +42,8 @@ export function Canvas() {
       addCleanup(() => core.dispose())
       addCleanup(() => loop.dispose())
 
+      // Invariant for now: instances and runtime.compiled have the same order/length.
+      // Shape editing will move this into an EffectChain reconciler.
       const compiled = instances.map((inst) =>
         EFFECTS_REGISTRY[inst.id].compile(
           { device, workingFormat: "rgba16float" },
@@ -58,33 +60,31 @@ export function Canvas() {
   })
 
   const updateInstanceParams = useCallback(
-    (index: number, next: Record<string, number>) => {
-      {
-        setInstances((prev) =>
-          prev.map((inst, i) =>
-            i === index
-              ? {
-                  ...inst,
-                  params: {
-                    ...inst.params,
-                    ...next,
-                  },
-                }
-              : inst
-          )
+    (index: number, next: Record<string, number>) =>
+      setInstances((prev) =>
+        prev.map((inst, i) =>
+          i === index
+            ? {
+                ...inst,
+                params: {
+                  ...inst.params,
+                  ...next,
+                },
+              }
+            : inst
         )
-      }
-    },
+      ),
     []
   )
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runtime is only read after `ready` flips true
   useEffect(() => {
     if (!ready) return
     const r = runtimeRef.current
     if (!r) return
     instances.forEach((inst, i) => r.compiled[i].updateParams(inst.params))
     r.loop.invalidate("param-change")
-  }, [ready, runtimeRef.current, instances])
+  }, [ready, instances])
 
   return (
     <div className="flex h-full w-full items-center justify-center p-12 pb-32">
@@ -96,7 +96,7 @@ export function Canvas() {
       <div className="absolute top-3 right-3 w-1/4 text-white bg-zinc-900 rounded-xl p-5">
         {instances.map((inst, i) => (
           <EffectPanel
-            key={i}
+            key={i} // use stable-id when reordered/inserted
             definition={EFFECTS_REGISTRY[inst.id]}
             params={inst.params}
             onChange={(next) => updateInstanceParams(i, next)}

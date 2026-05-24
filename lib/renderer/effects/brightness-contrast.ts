@@ -39,7 +39,7 @@ const SHADER = /* wgsl */ `
     return out;
   }
 
-  // Bind group 0 — must match the layout you'll use in TS.
+  // Bind group 0 — must match the layout use in TS.
   struct Params {
     brightness: f32,
     contrast: f32,
